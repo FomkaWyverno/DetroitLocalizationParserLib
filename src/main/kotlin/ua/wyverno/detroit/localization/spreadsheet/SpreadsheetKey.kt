@@ -2,7 +2,7 @@ package ua.wyverno.detroit.localization.spreadsheet
 
 import ua.wyverno.detroit.localization.KeyLocalization
 
-class SpreadsheetKeyLocalization(
+class SpreadsheetKey(
     containerId: Int,
     key: String,
     text: String,

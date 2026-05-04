@@ -7,12 +7,12 @@ import ua.wyverno.detroit.localization.DetroitLocalization
 import ua.wyverno.detroit.localization.KeyLocalization
 import java.util.concurrent.CompletableFuture
 
-interface LocalizationParser<T: KeyLocalization> {
+interface LocalizationParser<K: KeyLocalization, T: DetroitLocalization<K>> {
     val parserScope: CoroutineScope
 
-    suspend fun parse(): DetroitLocalization<T>
+    suspend fun parse(): T
 
-    fun parseAsync(): CompletableFuture<DetroitLocalization<T>> = parserScope.future { parse() }
+    fun parseAsync(): CompletableFuture<T> = parserScope.future { parse() }
 
-    fun parseSync(): DetroitLocalization<T> = runBlocking(parserScope.coroutineContext) { parse() }
+    fun parseSync(): T = runBlocking(parserScope.coroutineContext) { parse() }
 }

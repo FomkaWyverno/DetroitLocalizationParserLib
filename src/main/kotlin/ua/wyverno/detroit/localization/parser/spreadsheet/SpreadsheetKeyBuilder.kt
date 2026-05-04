@@ -1,6 +1,6 @@
 package ua.wyverno.detroit.localization.parser.spreadsheet
 
-import ua.wyverno.detroit.localization.spreadsheet.SpreadsheetKeyLocalization
+import ua.wyverno.detroit.localization.spreadsheet.SpreadsheetKey
 
 /**
  * Localization key builder
@@ -17,7 +17,7 @@ import ua.wyverno.detroit.localization.spreadsheet.SpreadsheetKeyLocalization
  * @property noteDub якщо це ключ діалогу це примітка до дубляжу, якщо щось не так
  * @constructor Create empty Localization key builder
  */
-class SpreadsheetLocalizationKeyBuilder(
+class SpreadsheetKeyBuilder(
     private val sheetName: String,
     private val containerId: Int,
     private val key: String,
@@ -46,8 +46,8 @@ class SpreadsheetLocalizationKeyBuilder(
      *
      * @return
      */
-    fun build(): SpreadsheetKeyLocalization {
-        return SpreadsheetKeyLocalization(
+    fun build(): SpreadsheetKey {
+        return SpreadsheetKey(
             sheetName = this.sheetName,
             containerId = this.containerId,
             key = this.key,
@@ -63,7 +63,7 @@ class SpreadsheetLocalizationKeyBuilder(
     }
 
     companion object {
-        val empty = SpreadsheetLocalizationKeyBuilder("" ,-1, "", "", "", "", "", "", "", "", "")
+        val empty = SpreadsheetKeyBuilder("" ,-1, "", "", "", "", "", "", "", "", "")
     }
 
     private fun String.unescapeMeta(): String {

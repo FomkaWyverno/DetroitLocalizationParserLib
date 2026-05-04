@@ -6,12 +6,11 @@ import org.apache.poi.ss.usermodel.Sheet
 import org.apache.poi.ss.usermodel.Workbook
 import org.apache.poi.xssf.usermodel.XSSFWorkbook
 import org.slf4j.LoggerFactory
-import ua.wyverno.detroit.localization.DetroitLocalization
-import ua.wyverno.detroit.localization.KeyLocalization
 import ua.wyverno.detroit.localization.parser.LocalizationParser
 import ua.wyverno.detroit.localization.parser.spreadsheet.exceptions.SheetMissHeaderException
 import ua.wyverno.detroit.localization.parser.spreadsheet.extensions.isEmpty
-import ua.wyverno.detroit.localization.spreadsheet.SpreadsheetKeyLocalization
+import ua.wyverno.detroit.localization.spreadsheet.SpreadsheetLocalization
+import ua.wyverno.detroit.localization.spreadsheet.SpreadsheetKey
 import java.io.File
 import java.io.InputStream
 import java.net.URI
@@ -31,7 +30,7 @@ import java.util.concurrent.CompletableFuture
 class LocalizationSpreadsheetParser(
     private val ignoreSheet: List<String> = emptyList(),
     private val workbook: Workbook
-) : LocalizationParser<SpreadsheetKeyLocalization> {
+) : LocalizationParser<SpreadsheetKey, SpreadsheetLocalization> {
 
     companion object {
         private val logger = LoggerFactory.getLogger(LocalizationSpreadsheetParser::class.java)
@@ -116,8 +115,8 @@ class LocalizationSpreadsheetParser(
     /**
      * Parse parallels
      */
-    suspend fun parseParallels(): DetroitLocalization<SpreadsheetKeyLocalization> = withContext(Dispatchers.Default) {
-        return@withContext DetroitLocalization(
+    suspend fun parseParallels(): SpreadsheetLocalization = withContext(Dispatchers.Default) {
+        return@withContext SpreadsheetLocalization(
             this@LocalizationSpreadsheetParser.getParseTasks()
                 .map { task ->
                     async {
@@ -127,21 +126,27 @@ class LocalizationSpreadsheetParser(
                 .toList()
                 .awaitAll()
                 .flatten()
-                .associateBy { it.key }
+                .groupBy { it.containerId }
+                .mapValues { (_, items) ->
+                    items.associateBy { it.key }
+                }
         )
     }
 
-    suspend fun parseSequentially(): DetroitLocalization<SpreadsheetKeyLocalization> = withContext(Dispatchers.Default) {
-        return@withContext DetroitLocalization(
+    suspend fun parseSequentially(): SpreadsheetLocalization = withContext(Dispatchers.Default) {
+        return@withContext SpreadsheetLocalization(
             this@LocalizationSpreadsheetParser.getParseTasks()
                 .flatMap { task ->
                     task()
                 }
-                .associateBy { it.key }
+                .groupBy { it.containerId }
+                .mapValues { (_, items) ->
+                    items.associateBy { it.key }
+                }
         )
     }
 
-    private fun getParseTasks(): List<suspend () -> List<SpreadsheetKeyLocalization>> {
+    private fun getParseTasks(): List<suspend () -> List<SpreadsheetKey>> {
         return this@LocalizationSpreadsheetParser.workbook.asSequence()
             .filterNot { this@LocalizationSpreadsheetParser.ignoreSheet.contains(it.sheetName) }
             .filter { sheet ->
@@ -163,14 +168,14 @@ class LocalizationSpreadsheetParser(
             .toList()
     }
 
-    private suspend fun parseSheet(sheet: Sheet): List<SpreadsheetKeyLocalization> = withContext(Dispatchers.Default) {
+    private suspend fun parseSheet(sheet: Sheet): List<SpreadsheetKey> = withContext(Dispatchers.Default) {
         logger.trace("--------------------------");
         logger.trace("Parse sheet: ${sheet.sheetName}");
         logger.trace("--------------------------");
 
         val header = SheetHeader(sheet.getRow(0))
-        val keys = mutableListOf<SpreadsheetKeyLocalization>()
-        var keyBuilder = SpreadsheetLocalizationKeyBuilder.empty
+        val keys = mutableListOf<SpreadsheetKey>()
+        var keyBuilder = SpreadsheetKeyBuilder.empty
 
         sheet.asSequence()
             .drop(1)
@@ -181,11 +186,11 @@ class LocalizationSpreadsheetParser(
                 logger.trace(segment.toString())
 
                 if (segment.key.isNotEmpty()) { // Якщо у сегменті зараз присутній ключ, означає, що ми зараз знаходимось на початку ключа
-                    if (keyBuilder != SpreadsheetLocalizationKeyBuilder.empty) { // Якщо це не порожній білдер ключа тоді додаємо цей ключ у список
+                    if (keyBuilder != SpreadsheetKeyBuilder.empty) { // Якщо це не порожній білдер ключа тоді додаємо цей ключ у список
                         keys.add(keyBuilder.build())
                     }
 
-                    keyBuilder = SpreadsheetLocalizationKeyBuilder( // Створюємо новий білдер ключа
+                    keyBuilder = SpreadsheetKeyBuilder( // Створюємо новий білдер ключа
                         sheetName = sheet.sheetName,
                         containerId = segment.containerId.toInt(),
                         key = segment.key,
@@ -203,14 +208,14 @@ class LocalizationSpreadsheetParser(
                 keyBuilder.appendTranslateSegment(segment) // Додаємо переклад з сегменту
             }
 
-        if (keyBuilder != SpreadsheetLocalizationKeyBuilder.empty) { // Якщо у нас не порожній білдер ключа, тоді додаємо його
+        if (keyBuilder != SpreadsheetKeyBuilder.empty) { // Якщо у нас не порожній білдер ключа, тоді додаємо його
             keys.add(keyBuilder.build())
         }
 
         return@withContext keys
     }
 
-    override suspend fun parse(): DetroitLocalization<SpreadsheetKeyLocalization> = parseParallels()
+    override suspend fun parse(): SpreadsheetLocalization = parseParallels()
 }
 
 
