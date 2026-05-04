@@ -1,11 +1,10 @@
 package ua.wyverno.detroit.localization.parser.spreadsheet
 
-import ua.wyverno.detroit.localization.KeyLocalization
+import ua.wyverno.detroit.localization.spreadsheet.SpreadsheetKeyLocalization
 
 /**
  * Localization key builder
  *
- * @param source - джерело, де знаходиться ключ, якщо це таблиця буде назва аркуша, де знаходиться цей ключ
  * @property containerId
  * @property key
  * @property actor роль актора
@@ -18,8 +17,8 @@ import ua.wyverno.detroit.localization.KeyLocalization
  * @property noteDub якщо це ключ діалогу це примітка до дубляжу, якщо щось не так
  * @constructor Create empty Localization key builder
  */
-class LocalizationKeyBuilder(
-    private val source: String,
+class SpreadsheetLocalizationKeyBuilder(
+    private val sheetName: String,
     private val containerId: Int,
     private val key: String,
     private val actor: String,
@@ -47,12 +46,12 @@ class LocalizationKeyBuilder(
      *
      * @return
      */
-    fun build(): KeyLocalization {
-        return KeyLocalization(
-            source = this.source,
+    fun build(): SpreadsheetKeyLocalization {
+        return SpreadsheetKeyLocalization(
+            sheetName = this.sheetName,
             containerId = this.containerId,
             key = this.key,
-            originalText = this.originalText.unescapeMeta(),
+            text = this.originalText.unescapeMeta(),
             translateText = this.formattedText.ifEmpty { translateTextBuilder.toString() }.unescapeMeta(),
             actor = this.actor,
             context = this.context,
@@ -64,7 +63,7 @@ class LocalizationKeyBuilder(
     }
 
     companion object {
-        val empty = LocalizationKeyBuilder("" ,-1, "", "", "", "", "", "", "", "", "")
+        val empty = SpreadsheetLocalizationKeyBuilder("" ,-1, "", "", "", "", "", "", "", "", "")
     }
 
     private fun String.unescapeMeta(): String {
