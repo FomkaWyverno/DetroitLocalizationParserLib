@@ -1,6 +1,7 @@
 package ua.wyverno.detroit.localization.parser.spreadsheet
 
 import kotlinx.coroutines.*
+import kotlinx.coroutines.future.future
 import org.apache.poi.ss.usermodel.Sheet
 import org.apache.poi.ss.usermodel.Workbook
 import org.apache.poi.xssf.usermodel.XSSFWorkbook
@@ -16,6 +17,7 @@ import java.net.URI
 import java.net.http.HttpClient
 import java.net.http.HttpRequest
 import java.net.http.HttpResponse
+import java.util.concurrent.CompletableFuture
 
 
 /**
@@ -33,25 +35,17 @@ class LocalizationSpreadsheetParser(
     companion object {
         private val logger = LoggerFactory.getLogger(LocalizationSpreadsheetParser::class.java)
 
+        private val javaAsyncScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
+
+        // --- KOTLIN ---
+
         suspend fun fromUrl(url: String, ignoreSheet: List<String> = emptyList()): LocalizationSpreadsheetParser = withContext(Dispatchers.IO) {
                 val workbook = downloadSpreadsheet(url)
                 LocalizationSpreadsheetParser(ignoreSheet, workbook)
         }
 
-        @JvmStatic
-        @JvmOverloads
-        fun createFromUrl(url: String, ignoreSheet: List<String> = emptyList()): LocalizationSpreadsheetParser {
-            return runBlocking { fromUrl(url, ignoreSheet) }
-        }
-
         suspend fun fromFile(file: File, ignoreSheet: List<String> = emptyList()): LocalizationSpreadsheetParser = withContext(Dispatchers.IO) {
-                LocalizationSpreadsheetParser(ignoreSheet, XSSFWorkbook(file))
-        }
-
-        @JvmStatic
-        @JvmOverloads
-        fun createFromFile(file: File, ignoreSheet: List<String> = emptyList()): LocalizationSpreadsheetParser {
-            return LocalizationSpreadsheetParser(ignoreSheet, XSSFWorkbook(file))
+            LocalizationSpreadsheetParser(ignoreSheet, XSSFWorkbook(file))
         }
 
         suspend fun fromInputStream(
@@ -61,31 +55,58 @@ class LocalizationSpreadsheetParser(
             LocalizationSpreadsheetParser(ignoreSheet, XSSFWorkbook(inputStream))
         }
 
-        @JvmStatic
-        @JvmOverloads
-        fun createFromInputStream(inputStream: InputStream, ignoreSheet: List<String> = emptyList()): LocalizationSpreadsheetParser {
-            return LocalizationSpreadsheetParser(ignoreSheet, XSSFWorkbook(inputStream))
-        }
-
-
         /**
          * Завантажує таблицю з інтернету
          * @param url посилання на таблицю
          * @return Workbook
          */
         private fun downloadSpreadsheet(url: String): Workbook {
-
             val client = HttpClient.newBuilder()
                 .followRedirects(HttpClient.Redirect.NORMAL)
                 .build()
-
             val request = HttpRequest.newBuilder()
                 .uri(URI.create(url))
                 .GET()
                 .build()
-
             val response = client.send(request, HttpResponse.BodyHandlers.ofInputStream())
             return XSSFWorkbook(response.body())
+        }
+
+
+        // --- JAVA ---
+
+        @JvmStatic
+        @JvmOverloads
+        fun fromUrlAsync(url: String, ignoreSheet: List<String> = emptyList()): CompletableFuture<LocalizationSpreadsheetParser> {
+            return javaAsyncScope.future { fromUrl(url, ignoreSheet) }
+        }
+
+        @JvmStatic
+        @JvmOverloads
+        fun fromFileAsync(file: File, ignoreSheet: List<String> = emptyList()): CompletableFuture<LocalizationSpreadsheetParser> {
+            return javaAsyncScope.future { fromFile(file, ignoreSheet) }
+        }
+
+        fun fromInputStreamAsync(inputStream: InputStream, ignoreSheet: List<String> = emptyList()): CompletableFuture<LocalizationSpreadsheetParser> {
+            return javaAsyncScope.future { fromInputStream(inputStream, ignoreSheet) }
+        }
+
+        @JvmStatic
+        @JvmOverloads
+        fun createFromUrl(url: String, ignoreSheet: List<String> = emptyList()): LocalizationSpreadsheetParser {
+            return runBlocking { fromUrl(url, ignoreSheet) }
+        }
+
+        @JvmStatic
+        @JvmOverloads
+        fun createFromFile(file: File, ignoreSheet: List<String> = emptyList()): LocalizationSpreadsheetParser {
+            return LocalizationSpreadsheetParser(ignoreSheet, XSSFWorkbook(file))
+        }
+
+        @JvmStatic
+        @JvmOverloads
+        fun createFromInputStream(inputStream: InputStream, ignoreSheet: List<String> = emptyList()): LocalizationSpreadsheetParser {
+            return LocalizationSpreadsheetParser(ignoreSheet, XSSFWorkbook(inputStream))
         }
     }
 
