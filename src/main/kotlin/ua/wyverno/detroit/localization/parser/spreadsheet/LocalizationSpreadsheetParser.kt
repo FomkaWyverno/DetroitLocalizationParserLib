@@ -33,22 +33,38 @@ class LocalizationSpreadsheetParser(
     companion object {
         private val logger = LoggerFactory.getLogger(LocalizationSpreadsheetParser::class.java)
 
-        suspend fun fromUrl(url: String, ignoreSheet: List<String> = emptyList()): LocalizationSpreadsheetParser =
-            withContext(Dispatchers.IO) {
+        suspend fun fromUrl(url: String, ignoreSheet: List<String> = emptyList()): LocalizationSpreadsheetParser = withContext(Dispatchers.IO) {
                 val workbook = downloadSpreadsheet(url)
                 LocalizationSpreadsheetParser(ignoreSheet, workbook)
-            }
+        }
 
-        suspend fun fromFile(file: File, ignoreSheet: List<String> = emptyList()): LocalizationSpreadsheetParser =
-            withContext(Dispatchers.IO) {
+        @JvmStatic
+        @JvmOverloads
+        fun createFromUrl(url: String, ignoreSheet: List<String> = emptyList()): LocalizationSpreadsheetParser {
+            return runBlocking { fromUrl(url, ignoreSheet) }
+        }
+
+        suspend fun fromFile(file: File, ignoreSheet: List<String> = emptyList()): LocalizationSpreadsheetParser = withContext(Dispatchers.IO) {
                 LocalizationSpreadsheetParser(ignoreSheet, XSSFWorkbook(file))
-            }
+        }
+
+        @JvmStatic
+        @JvmOverloads
+        fun createFromFile(file: File, ignoreSheet: List<String> = emptyList()): LocalizationSpreadsheetParser {
+            return LocalizationSpreadsheetParser(ignoreSheet, XSSFWorkbook(file))
+        }
 
         suspend fun fromInputStream(
             inputStream: InputStream,
             ignoreSheet: List<String> = emptyList()
         ): LocalizationSpreadsheetParser = withContext(Dispatchers.IO) {
             LocalizationSpreadsheetParser(ignoreSheet, XSSFWorkbook(inputStream))
+        }
+
+        @JvmStatic
+        @JvmOverloads
+        fun createFromInputStream(inputStream: InputStream, ignoreSheet: List<String> = emptyList()): LocalizationSpreadsheetParser {
+            return LocalizationSpreadsheetParser(ignoreSheet, XSSFWorkbook(inputStream))
         }
 
 

@@ -13,6 +13,7 @@ repositories {
 
 dependencies {
     api("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.8.0")
+    api("org.jetbrains.kotlinx:kotlinx-coroutines-jdk8:1.8.0")
     api("org.apache.poi:poi:5.5.1")
     api("org.apache.poi:poi-ooxml:5.5.1")
 
