@@ -126,10 +126,7 @@ class LocalizationSpreadsheetParser(
                 .toList()
                 .awaitAll()
                 .flatten()
-                .groupBy { it.containerId }
-                .mapValues { (_, items) ->
-                    items.associateBy { it.key }
-                }
+                .associateBy { it.qualifiedKey }
         )
     }
 
@@ -138,11 +135,7 @@ class LocalizationSpreadsheetParser(
             this@LocalizationSpreadsheetParser.getParseTasks()
                 .flatMap { task ->
                     task()
-                }
-                .groupBy { it.containerId }
-                .mapValues { (_, items) ->
-                    items.associateBy { it.key }
-                }
+                }.associateBy { it.qualifiedKey }
         )
     }
 

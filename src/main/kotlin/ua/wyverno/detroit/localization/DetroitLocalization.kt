@@ -1,25 +1,47 @@
 package ua.wyverno.detroit.localization
 
-open class DetroitLocalization<out T : KeyLocalization>(
-    private val localizationMap: Map<Int, Map<String, T>>
-) : Iterable<T> {
+/**
+ * Detroit localization
+ *
+ * @param K
+ * @property localization
+ * @constructor Create empty Detroit localization
+ */
+open class DetroitLocalization<out K: KeyLocalization>(
+    private val localization: Map<String, K>
+) : Iterable<K> {
 
-    operator fun get(containerId: Int, key: String): T? {
-        return localizationMap[containerId]?.get(key)
+    private val containers: Map<Int, Map<String, K>> by lazy {
+        localization.values
+            .groupBy { it.containerId }
+            .mapValues { (_, items) -> items.associateBy { it.key } }
     }
 
-    operator fun contains(containerId: Int): Boolean {
-        return localizationMap.containsKey(containerId)
+    operator fun get(key: String): K? {
+        return localization[key]
     }
 
-    override fun iterator(): Iterator<T> {
-        return localizationMap
-            .values
-            .asSequence()
-            .flatMap { it.values }
-            .iterator()
+    operator fun contains(key: String): Boolean {
+        return localization.containsKey(key)
     }
 
-    fun size(): Int = localizationMap.size
-    fun isEmpty(): Boolean = localizationMap.isEmpty()
+    override fun iterator(): Iterator<K> {
+        return localization.values.iterator()
+    }
+
+    fun containerIterator(): Iterator<Map.Entry<Int, Map<String, K>>> {
+        return this.containers.iterator()
+    }
+
+    /**
+     * Size
+     * @return
+     */
+    fun size(): Int = localization.size
+
+    /**
+     * Is empty
+     * @return
+     */
+    fun isEmpty(): Boolean = localization.isEmpty()
 }

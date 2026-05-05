@@ -17,10 +17,13 @@ dependencies {
     api("org.apache.poi:poi:5.5.1")
     api("org.apache.poi:poi-ooxml:5.5.1")
 
-    implementation("org.slf4j:slf4j-api:2.0.17")
+    api("org.slf4j:slf4j-api:2.0.17")
 
     testImplementation("org.apache.logging.log4j:log4j-slf4j2-impl:2.25.4")
     testImplementation("org.apache.logging.log4j:log4j-core:2.25.4")
+
+    testImplementation("org.junit.jupiter:junit-jupiter-api:6.0.3")
+    testImplementation("org.junit.platform:junit-platform-launcher:6.0.3")
 }
 
 kotlin {
@@ -43,6 +46,10 @@ tasks.test {
 
 tasks.jar {
     archiveBaseName.set("detroit-localization-parser-lib")
+}
+
+tasks.test {
+    useJUnitPlatform()
 }
 
 publishing {
