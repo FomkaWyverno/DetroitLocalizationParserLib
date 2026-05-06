@@ -30,7 +30,7 @@ class SpreadsheetKey(
     val isNotVoice: Boolean
         get() = !isVoice
 
-    val isDub: Boolean get() = dub.isNotEmpty()
+    val isDub: Boolean get() = dub.startsWith("https://")
     val isNotDub: Boolean get() = !this.isDub
 
     val phrases: List<String>
